@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart ADRS — Device Role Launcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-6 font-sans">
+  <div class="max-w-md w-full space-y-5">
+    <div class="text-center space-y-1">
+      <span class="text-xs uppercase tracking-widest text-emerald-400 font-bold">Smart ADRS Prototype</span>
+      <h1 class="text-2xl font-extrabold">Select Device Role</h1>
+      <p class="text-xs text-slate-400">Open this link on each device and choose its assigned role.</p>
+    </div>
+
+    <div class="space-y-3">
+      <a href="./vehicle.html" class="block bg-sky-950/60 hover:bg-sky-900/60 border border-sky-700 p-4 rounded-xl transition">
+        <p class="text-xs font-bold text-sky-400 uppercase">Phone 1 • In-Vehicle Edge</p>
+        <p class="text-lg font-bold">🚗 Vehicle IoT Unit</p>
+        <p class="text-xs text-slate-400">Accelerometer, GPS, Dashcam & Countdown Alarm</p>
+      </a>
+
+      <a href="./hospital.html" class="block bg-rose-950/60 hover:bg-rose-900/60 border border-rose-700 p-4 rounded-xl transition">
+        <p class="text-xs font-bold text-rose-400 uppercase">Phone 2 • Judge 1</p>
+        <p class="text-lg font-bold">🏥 Hospital / Ambulance Unit</p>
+        <p class="text-xs text-slate-400">Siren, AI Crash Proof & 1-Tap Navigation</p>
+      </a>
+
+      <a href="./responder.html" class="block bg-amber-950/60 hover:bg-amber-900/60 border border-amber-700 p-4 rounded-xl transition">
+        <p class="text-xs font-bold text-amber-400 uppercase">Phone 3 • Judge 2</p>
+        <p class="text-lg font-bold">🚓 Police & Mechanic Unit</p>
+        <p class="text-xs text-slate-400">Police SOS (Major) or Mechanic Dispatch (Minor/False)</p>
+      </a>
+
+      <a href="./admin.html" class="block bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-700 p-4 rounded-xl transition">
+        <p class="text-xs font-bold text-emerald-400 uppercase">Laptop • Projector View</p>
+        <p class="text-lg font-bold">🗺️ Smart City Command Center</p>
+        <p class="text-xs text-slate-400">Live Tumakuru Map, AI Confidence & Haversine Routes</p>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

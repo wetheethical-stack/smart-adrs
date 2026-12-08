@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart ADRS — Live Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen p-5 font-sans">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+      <div>
+        <span class="text-xs text-emerald-400 font-bold uppercase tracking-wider">Smart City Command Server</span>
+        <h1 class="text-2xl font-bold">AI Accident Detection & Haversine Rescue Dashboard</h1>
+      </div>
+      <span id="liveStatus" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300">
+        STATUS: IDLE
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div id="map" class="w-full h-[460px]"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <h2 class="text-sm font-bold text-slate-300 uppercase">AI Vision Verification</h2>
+        <img id="dashImg" class="w-full h-44 object-cover rounded-xl bg-slate-950 border border-slate-800" />
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between"><span class="text-slate-400">Incident ID:</span><span id="incId" class="font-mono font-bold">--</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">AI Crash Confidence:</span><span id="aiConf" class="font-mono font-bold text-emerald-400">--</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Impact Force:</span><span id="forceG" class="font-mono font-bold">--</span></div>
+        </div>
+        <div id="dispatchBox" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 space-y-1">
+          Awaiting vehicle telemetry...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { firebaseConfig } from "./config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const map = L.map("map").setView([13.3269, 77.1261], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+
+    let dynamicLayer = L.layerGroup().addTo(map);
+
+    onValue(ref(db, "incidents/active"), (snap) => {
+      const data = snap.val();
+      dynamicLayer.clearLayers();
+      if (!data || data.status === "IDLE") {
+        document.getElementById("liveStatus").innerText = "STATUS: STANDBY";
+        document.getElementById("dispatchBox").innerText = "Awaiting vehicle telemetry...";
+        return;
+      }
+
+      document.getElementById("liveStatus").innerText = `STATUS: ${data.status}`;
+      document.getElementById("incId").innerText = data.incident_id || "--";
+      document.getElementById("forceG").innerText = `${data.force_g || 0} G`;
+      document.getElementById("aiConf").innerText = data.ai_confidence !== undefined ? `${Math.round(data.ai_confidence * 100)}%` : "Evaluating...";
+      if (data.image_base64) document.getElementById("dashImg").src = data.image_base64;
+
+      if (data.lat && data.lon) {
+        L.circleMarker([data.lat, data.lon], { radius: 10, color: "#f43f5e", fillOpacity: 0.8 })
+          .bindPopup(`<b>Vehicle Impact (${data.incident_id})</b>`).addTo(dynamicLayer).openPopup();
+        map.setView([data.lat, data.lon], 13);
+      }
+
+      if (data.dispatched) {
+        let html = "";
+        Object.entries(data.dispatched).forEach(([role, info]) => {
+          html += `<p><strong class="uppercase text-sky-400">${role}:</strong> ${info.name} (${info.distance_km} km)</p>`;
+          L.marker([info.lat, info.lon]).bindPopup(`${role.toUpperCase()}: ${info.name}`).addTo(dynamicLayer);
+          L.polyline([[data.lat, data.lon], [info.lat, info.lon]], { color: "#38bdf8", dashArray: "6,6" }).addTo(dynamicLayer);
+        });
+        document.getElementById("dispatchBox").innerHTML = html;
+      }
+    });
+  </script>
+</body>
+</html>

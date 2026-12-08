@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phone 3: Police & Mechanic Unit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen p-5 font-sans">
+  <div class="max-w-md mx-auto space-y-5">
+    <div class="border-b border-slate-800 pb-3">
+      <span class="text-xs text-amber-400 font-bold uppercase">Node 3 • Police & Roadside Assistance</span>
+      <h1 class="text-2xl font-bold">🚓 Police / 🔧 Mechanic</h1>
+    </div>
+
+    <div id="standbyCard" class="bg-slate-900 border border-slate-800 p-8 rounded-2xl text-center">
+      <p class="text-4xl mb-2">🛡️</p>
+      <p class="text-lg font-semibold text-sky-400">Monitoring Routes</p>
+      <p class="text-xs text-slate-400 mt-1">Listening for Police SOS (Major) & Mechanic Dispatch (Minor/False Alarm).</p>
+    </div>
+
+    <div id="policeCard" class="hidden bg-blue-950 border-2 border-blue-500 p-5 rounded-2xl space-y-3">
+      <span class="bg-blue-600 text-xs font-black px-3 py-1 rounded-full">🚓 POLICE SOS — MAJOR CRASH</span>
+      <p class="text-sm"><strong class="text-blue-300">Station:</strong> <span id="polName"></span></p>
+      <p class="text-sm"><strong class="text-blue-300">Distance:</strong> <span id="polDist"></span> km</p>
+      <a id="polMap" target="_blank" class="block text-center bg-white text-blue-950 font-black py-3 rounded-xl">
+        🗺️ Navigate to Crash Site
+      </a>
+    </div>
+
+    <div id="mechCard" class="hidden bg-amber-950 border-2 border-amber-500 p-5 rounded-2xl space-y-3">
+      <span class="bg-amber-600 text-xs font-black px-3 py-1 rounded-full">🔧 ROADSIDE MECHANIC DISPATCH</span>
+      <p id="mechReason" class="text-xs text-amber-200"></p>
+      <p class="text-sm"><strong class="text-amber-300">Nearest Workshop:</strong> <span id="mechName"></span></p>
+      <p class="text-sm"><strong class="text-amber-300">Distance:</strong> <span id="mechDist"></span> km</p>
+      <a id="mechMap" target="_blank" class="block text-center bg-amber-400 text-slate-950 font-black py-3 rounded-xl">
+        🗺️ Navigate to Vehicle
+      </a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { firebaseConfig } from "./config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    onValue(ref(db, "alerts"), (snap) => {
+      const alerts = snap.val() || {};
+      const pol = alerts.police;
+      const mech = alerts.mechanic;
+
+      document.getElementById("policeCard").classList.toggle("hidden", !(pol && pol.active));
+      document.getElementById("mechCard").classList.toggle("hidden", !(mech && mech.active));
+      document.getElementById("standbyCard").classList.toggle("hidden", (pol && pol.active) || (mech && mech.active));
+
+      if (pol && pol.active) {
+        if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+        document.getElementById("polName").innerText = pol.name;
+        document.getElementById("polDist").innerText = pol.distance_km;
+        document.getElementById("polMap").href = `https://www.google.com/maps/dir/?api=1&destination=${pol.lat},${pol.lon}`;
+      }
+      if (mech && mech.active) {
+        if (navigator.vibrate) navigator.vibrate(250);
+        document.getElementById("mechReason").innerText = mech.reason || "";
+        document.getElementById("mechName").innerText = mech.name;
+        document.getElementById("mechDist").innerText = mech.distance_km;
+        document.getElementById("mechMap").href = `https://www.google.com/maps/dir/?api=1&destination=${mech.lat},${mech.lon}`;
+      }
+    });
+  </script>
+</body>
+</html>

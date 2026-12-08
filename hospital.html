@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phone 2: Hospital Dispatch</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body id="bodyBg" class="bg-slate-950 text-white min-h-screen p-5 font-sans transition-colors">
+  <div class="max-w-md mx-auto space-y-5">
+    <div class="border-b border-slate-800 pb-3">
+      <span class="text-xs text-rose-400 font-bold uppercase">Node 2 • Emergency Medical Unit</span>
+      <h1 class="text-2xl font-bold">🏥 Hospital Dispatch</h1>
+    </div>
+
+    <button id="unlockBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 py-3 rounded-xl font-bold text-sm">
+      🔊 Tap Once to Arm Siren & Vibration
+    </button>
+
+    <div id="standbyCard" class="bg-slate-900 border border-slate-800 p-8 rounded-2xl text-center">
+      <p class="text-4xl mb-2">✅</p>
+      <p class="text-lg font-semibold text-emerald-400">Standing By</p>
+      <p class="text-xs text-slate-400 mt-1">Only AI-verified major crashes will trigger this unit.</p>
+    </div>
+
+    <div id="alertCard" class="hidden bg-rose-950 border-2 border-rose-500 p-5 rounded-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <span class="bg-rose-600 text-xs font-black px-3 py-1 rounded-full animate-pulse">🚨 CONFIRMED CRASH</span>
+        <span id="confBadge" class="text-xs font-mono text-rose-200">AI: --%</span>
+      </div>
+      <img id="crashImg" class="w-full h-48 object-cover rounded-xl border border-rose-700" />
+      <div class="space-y-1 text-sm">
+        <p><strong class="text-rose-300">Dispatched Hospital:</strong> <span id="hospName"></span></p>
+        <p><strong class="text-rose-300">Haversine Distance:</strong> <span id="distVal"></span> km</p>
+        <p><strong class="text-rose-300">Impact Force:</strong> <span id="forceVal"></span> G</p>
+      </div>
+      <a id="mapsLink" target="_blank" class="block text-center w-full bg-white text-rose-900 font-black py-3 rounded-xl">
+        🗺️ Open Google Maps Navigation
+      </a>
+      <button id="muteBtn" class="w-full bg-slate-900 border border-rose-700 py-2 rounded-xl text-xs">
+        🔇 Acknowledge & Silence Siren
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { firebaseConfig } from "./config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let audioCtx = null, sirenInt = null;
+
+    document.getElementById("unlockBtn").onclick = () => {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      document.getElementById("unlockBtn").innerText = "✅ Siren Armed & Ready";
+      document.getElementById("unlockBtn").classList.replace("bg-emerald-600", "bg-slate-800");
+    };
+
+    function startSiren() {
+      if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 800]);
+      if (!audioCtx || sirenInt) return;
+      sirenInt = setInterval(() => {
+        const osc = audioCtx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(700, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(1100, audioCtx.currentTime + 0.4);
+        osc.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.45);
+      }, 600);
+    }
+
+    function stopSiren() {
+      if (sirenInt) { clearInterval(sirenInt); sirenInt = null; }
+      if (navigator.vibrate) navigator.vibrate(0);
+    }
+    document.getElementById("muteBtn").onclick = stopSiren;
+
+    onValue(ref(db, "alerts/hospital"), (snap) => {
+      const data = snap.val();
+      if (data && data.active) {
+        document.getElementById("standbyCard").classList.add("hidden");
+        document.getElementById("alertCard").classList.remove("hidden");
+        document.getElementById("hospName").innerText = data.name;
+        document.getElementById("distVal").innerText = data.distance_km;
+        document.getElementById("forceVal").innerText = data.force_g;
+        document.getElementById("confBadge").innerText = `AI Conf: ${Math.round(data.ai_confidence * 100)}%`;
+        document.getElementById("crashImg").src = data.image_base64 || "";
+        document.getElementById("mapsLink").href = `https://www.google.com/maps/dir/?api=1&destination=${data.lat},${data.lon}`;
+        startSiren();
+      } else {
+        stopSiren();
+        document.getElementById("standbyCard").classList.remove("hidden");
+        document.getElementById("alertCard").classList.add("hidden");
+      }
+    });
+  </script>
+</body>
+</html>
